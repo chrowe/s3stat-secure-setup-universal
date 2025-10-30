@@ -15,9 +15,16 @@ This is an Electron app, so the Simplest Thing That Will Work (tm) is to downloa
 2. Download and [Install Electron], ideally using the -g option to make it global in your $PATH.  
 - If you're not a developer, this will likely lead you down a rabbit hole where you'll also need to install [NPM], for which you'll first need to install [Node.js], and likely half a dozen other things.  (But then if you're not a developer, why not simply run the pre-built version of the tool available from our [Download] page and save yourself some pain?)
 
-3. Run Electron (by typing `electron` into your terminal or command prompt).
+3. Install dependencies
+```
+cd source
+npm install
+```
 
-4. Drag and Drop the `main.js` file from the source folder onto the Electron window.
+4. Run `electron .` from the source directory.
+```
+electron .
+```
 
 Enjoy!
 

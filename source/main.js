@@ -1,10 +1,9 @@
-﻿const { app, BrowserWindow } = require('electron');
+﻿const { app, BrowserWindow, Menu, ipcMain } = require('electron');
 //var electron = require('electron'); // Module to control application life.
 //var app = electron.app; // Module to create native browser window.
 //var BrowserWindow = electron.BrowserWindow;
 var AWS = require('aws-sdk');
-var ipc = require('electron').ipcMain;
-var Menu = require('electron');
+var ipc = ipcMain;
 
 if (require('electron-squirrel-startup')) app.quit();
 
@@ -78,8 +77,8 @@ function createWindow()
 		}
 		];
 
-		var menu = electron.Menu.buildFromTemplate(template);
-		electron.Menu.setApplicationMenu(menu);
+		var menu = Menu.buildFromTemplate(template);
+		Menu.setApplicationMenu(menu);
 	}
 }
 
