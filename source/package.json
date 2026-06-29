@@ -13,7 +13,7 @@
 		"shell": "0.3.2"
 	},
 	"devDependencies": {
-		"electron": "^21.3.0",
+		"electron": "^21.4.4",
 		"electron-packager": "^17.1.1",
 		"electron-winstaller": "^2.7.0",
 		"gulp": "^4.0.2",
