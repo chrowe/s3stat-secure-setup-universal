@@ -23,7 +23,7 @@ npm install
 
 4. Run `electron .` from the source directory.
 ```
-electron .
+npx electron .
 ```
 
 Enjoy!
