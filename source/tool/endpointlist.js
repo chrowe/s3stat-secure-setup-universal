@@ -1,7 +1,32 @@
 ﻿'use strict';
 
 var EndpointList = {
-	lastRenderTime: new Date()
+	lastRenderTime: 0,
+	searchQuery: ""
+};
+
+EndpointList.bindSearch = function()
+{
+	EndpointList.searchQuery = $.trim($("#endpointSearch").val()).toLowerCase();
+	$("#endpointSearch").on("input keyup change search", function()
+	{
+		EndpointList.searchQuery = $.trim($(this).val()).toLowerCase();
+		EndpointList.render(true);
+	});
+};
+
+EndpointList.markEndpointLoadComplete = function(loadId)
+{
+	if (loadId != EndpointList.loadId)
+	{
+		return;
+	}
+
+	EndpointList.pendingEndpointLoads--;
+	if (EndpointList.pendingEndpointLoads <= 0)
+	{
+		EndpointList.loadingEndpoints = false;
+	}
 };
 
 EndpointList.populate = function()
@@ -15,22 +40,33 @@ EndpointList.populate = function()
 	AppState.Endpoints = [];
 	AppState.BucketNames = [];
 	AppState.S3statXML = null;
+	EndpointList.loadId = (EndpointList.loadId || 0) + 1;
+	EndpointList.loadingEndpoints = true;
+	EndpointList.pendingEndpointLoads = 3;
+	var loadId = EndpointList.loadId;
 
 	EndpointList.populateS3stat();
-	EndpointList.populateDistributions();
-	EndpointList.populateStreamingDistributions();
-	EndpointList.populateBuckets();
+	EndpointList.populateDistributions(loadId);
+	EndpointList.populateStreamingDistributions(loadId);
+	EndpointList.populateBuckets(loadId);
 
 }
 
-EndpointList.populateBuckets = function()
+EndpointList.populateBuckets = function(loadId)
 {
 	AWSHelper.listBuckets(function(err, data)
 	{
+		if (loadId != EndpointList.loadId)
+		{
+			return;
+		}
+
 		if (err)
 		{
+			EndpointList.markEndpointLoadComplete(loadId);
 			tool.error("Insufficient permissions on your IAM User.", "Couldn't read S3 bucket list.", err, "ListBuckets");
 			console.log(err);
+			EndpointList.render();
 			return;
 		}
 
@@ -61,6 +97,7 @@ EndpointList.populateBuckets = function()
 		}
 
 		EndpointList.bucketsReady = true;
+		EndpointList.markEndpointLoadComplete(loadId);
 
 		EndpointList.sortEnpdoints();
 		EndpointList.render();
@@ -72,15 +109,22 @@ EndpointList.populateBuckets = function()
 
 }
 
-EndpointList.populateDistributions = function()
+EndpointList.populateDistributions = function(loadId)
 {
 	AWSHelper.listDistributions(function(err, data)
 	{
+		if (loadId != EndpointList.loadId)
+		{
+			return;
+		}
+
 		if (err)
 		{
 			// We'll assume this means they simply don't have Cloudfront service.
+			EndpointList.markEndpointLoadComplete(loadId);
 			console.log(err);
 			//tool.error("Insufficient permissions on your IAM User.", "Couldn't read Cloudfront Distribution list.", err, "ListDistributions");
+			EndpointList.render();
 			return;
 		}
 		// TODO: truncated lists
@@ -117,6 +161,7 @@ EndpointList.populateDistributions = function()
 			EndpointDetail.update(e);
 		}
 
+		EndpointList.markEndpointLoadComplete(loadId);
 		EndpointList.sortEnpdoints();
 		EndpointList.render();
 		EndpointList.integrateS3stat();
@@ -125,14 +170,21 @@ EndpointList.populateDistributions = function()
 }
 
 
-EndpointList.populateStreamingDistributions = function()
+EndpointList.populateStreamingDistributions = function(loadId)
 {
 	AWSHelper.listStreamingDistributions(function(err, data)
 	{
+		if (loadId != EndpointList.loadId)
+		{
+			return;
+		}
+
 		if (err)
 		{
 			// No cloudfront service?
+			EndpointList.markEndpointLoadComplete(loadId);
 			console.log(err);
+			EndpointList.render();
 			return;
 		}
 
@@ -168,6 +220,7 @@ EndpointList.populateStreamingDistributions = function()
 			EndpointDetail.update(e);
 		}
 
+		EndpointList.markEndpointLoadComplete(loadId);
 		EndpointList.sortEnpdoints();
 		EndpointList.render();
 		EndpointList.integrateS3stat();
@@ -366,22 +419,83 @@ EndpointList.sortEnpdoints = function()
 	});
 }
 
-EndpointList.render = function()
+EndpointList.getSearchText = function(e)
 {
-	if (EndpointList.rendering || new Date() - EndpointList.lastRenderTime < 200)
+	var terms = [
+		e.Title,
+		e.Subtitle,
+		e.Type,
+		e.BucketName,
+		e.AWSDistributionID,
+		e.LogBucketName,
+		e.LogPrefix
+	];
+
+	if (e.IsLoggingKnown)
+	{
+		terms.push(e.IsLogging ? "logging" : "not logging");
+	}
+
+	if (e.IsS3statKnown)
+	{
+		terms.push(e.IsS3stat ? "s3stat" : "not reporting");
+		if (e.IsS3stat)
+		{
+			terms.push(e.HasReports ? "reporting" : "pending");
+		}
+	}
+
+	return terms.join(" ").toLowerCase();
+};
+
+EndpointList.matchesSearch = function(e)
+{
+	if (!EndpointList.searchQuery)
+	{
+		return true;
+	}
+
+	return EndpointList.getSearchText(e).indexOf(EndpointList.searchQuery) >= 0;
+};
+
+EndpointList.render = function(force)
+{
+	if (EndpointList.rendering)
 	{
 		EndpointList.pendingReRender = true;
+		return;
+	}
+
+	var elapsed = new Date() - EndpointList.lastRenderTime;
+	if (!force && elapsed < 200)
+	{
+		EndpointList.pendingReRender = true;
+		if (!EndpointList.renderTimer)
+		{
+			EndpointList.renderTimer = setTimeout(function()
+			{
+				EndpointList.renderTimer = null;
+				EndpointList.pendingReRender = false;
+				EndpointList.render(true);
+			}, 200 - elapsed);
+		}
 		return;
 	}
 	EndpointList.rendering = true;
 
 	EndpointList.lastRenderTime = new Date();
-	var list = $("#list");
+	var list = $("#endpointListResults");
 	list.empty();
+	var visibleCount = 0;
 
 	for (var i = 0; i < AppState.Endpoints.length; i++)
 	{
 		var e = AppState.Endpoints[i];
+		if (!EndpointList.matchesSearch(e))
+		{
+			continue;
+		}
+		visibleCount++;
 
 		var block = EndpointList.pattern.clone();
 		block.find(".endpoint-title").text(e.Title);
@@ -444,6 +558,23 @@ EndpointList.render = function()
 
 		list.append(block);
 	}
+
+	if (visibleCount == 0)
+	{
+		if (EndpointList.loadingEndpoints && AppState.Endpoints.length == 0)
+		{
+			list.append('<div class="spinner list-spinner"><div class="double-bounce1"></div><div class="double-bounce2"></div></div>');
+		}
+		else if (EndpointList.searchQuery)
+		{
+			list.append('<p class="endpoint-search-empty">No endpoints match your search.</p>');
+		}
+		else
+		{
+			list.append('<p class="endpoint-search-empty">No endpoints found.</p>');
+		}
+	}
+
 	EndpointList.highlightSelected();
 
 	EndpointList.rendering = false;

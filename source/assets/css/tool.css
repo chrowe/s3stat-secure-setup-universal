@@ -135,6 +135,24 @@ textarea.policy
 	margin-right: 5px;
 }
 
+#endpointListResults
+{
+	height: calc(75vh - 80px);
+	overflow: auto;
+}
+
+.endpoint-search
+{
+	margin-top: 0;
+	margin-bottom: 1rem;
+}
+
+.endpoint-search-empty
+{
+	color: #818a91;
+	margin-top: 1rem;
+}
+
 .endpoint
 {
 	border: solid 3px transparent;

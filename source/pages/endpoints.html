@@ -1,18 +1,24 @@
 ﻿<div class="row">
-	<div class="col-sm-6" id="list" style="height:75vh;overflow:auto;">
-		<div class="spinner list-spinner">
-			<div class="double-bounce1"></div>
-			<div class="double-bounce2"></div>
+	<div class="col-sm-6" id="list">
+		<div class="md-form endpoint-search">
+			<input type="text" class="form-control" id="endpointSearch" name="endpointSearch">
+			<label for="endpointSearch" class="">Search Endpoints</label>
 		</div>
-		<div class="endpoint card pattern">
-			<div class="card-block">
-				<div class="loading-spinner spinner">
-					<div class="double-bounce1"></div>
-					<div class="double-bounce2"></div>
+		<div id="endpointListResults">
+			<div class="spinner list-spinner">
+				<div class="double-bounce1"></div>
+				<div class="double-bounce2"></div>
+			</div>
+			<div class="endpoint card pattern">
+				<div class="card-block">
+					<div class="loading-spinner spinner">
+						<div class="double-bounce1"></div>
+						<div class="double-bounce2"></div>
+					</div>
+					<h3 class="card-title endpoint-title"></h3>
+					<h6 class="card-title endpoint-subtitle"></h6>
+					<div class="tags"></div>
 				</div>
-				<h3 class="card-title endpoint-title"></h3>
-				<h6 class="card-title endpoint-subtitle"></h6>
-				<div class="tags"></div>
 			</div>
 		</div>
 	</div>
@@ -133,5 +139,6 @@
 	$("#configure select").material_select();
 
 	EndpointList.pattern = $(".endpoint.pattern").clone().removeClass("pattern");
+	EndpointList.bindSearch();
 	EndpointList.populate();
 </script>
