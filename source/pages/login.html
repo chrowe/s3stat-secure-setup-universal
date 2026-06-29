@@ -45,17 +45,24 @@
 		AppState.UserName = $("#username").val();
 		AppState.Password = $("#password").val();
 		AppState.RememberS3statLogin = $("#remember")[0].checked;
-		AppState.save();
-
-		S3stat.login(function(err, data)
+		AppState.save(function(saveErr)
 		{
-			if (err)
+			if (saveErr)
 			{
-				tool.error("Couldn't find an S3stat account with this username and password", "Login Failed");
+				tool.error("Couldn't remember this S3stat login on this computer.", "Save Failed", saveErr, "SaveLogin");
 				return;
 			}
 
-			tool.load("credentials.html");
+			S3stat.login(function(err, data)
+			{
+				if (err)
+				{
+					tool.error("Couldn't find an S3stat account with this username and password", "Login Failed");
+					return;
+				}
+
+				tool.load("credentials.html");
+			});
 		});
 
 	}

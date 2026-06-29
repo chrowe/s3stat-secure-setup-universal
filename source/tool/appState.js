@@ -1,4 +1,6 @@
 ﻿var storage = require('electron-json-storage');
+var path = require('path');
+var ipc = require('electron').ipcRenderer;
 
 var AppState = {
 	UserName: "",
@@ -35,25 +37,72 @@ AppState.toStorageJSON = function()
 	config.RememberS3statLogin = AppState.RememberS3statLogin;
 	config.RememberAWSCredentials = AppState.RememberAWSCredentials;
 
-	return JSON.stringify(config);
+	return config;
+};
+
+AppState.configureStorage = function()
+{
+	if (AppState.storageConfigured)
+	{
+		return;
+	}
+
+	var storagePath = "";
+	try
+	{
+		storagePath = ipc.sendSync("get-storage-path");
+	}
+	catch (error)
+	{
+		console.log("Unable to get storage path from main process", error);
+	}
+
+	if (!storagePath)
+	{
+		storagePath = path.join(process.cwd(), "storage");
+	}
+
+	storage.setDataPath(storagePath);
+	AppState.storageConfigured = true;
+	console.log("AppState storage path", storage.getDataPath());
 };
 
 AppState.save = function(callback)
 {
-	storage.set(AppState.ConfigFileName, AppState.toStorageJSON(), callback);
+	AppState.configureStorage();
+	storage.set(AppState.ConfigFileName, AppState.toStorageJSON(), function(error)
+	{
+		if (error)
+		{
+			console.log("Unable to save AppState", error);
+		}
+		callback && callback(error);
+	});
 };
 
 AppState.load = function(callback)
 {
+	AppState.configureStorage();
 	storage.has(AppState.ConfigFileName, function(error, hasKey)
 	{
+		if (error)
+		{
+			console.log("Unable to check AppState storage", error);
+			callback && callback(error);
+			return;
+		}
+
 		if (hasKey)
 		{
 			storage.get(AppState.ConfigFileName, function(error, data)
 			{
-				if (!error)
+				if (error)
 				{
-					var config = JSON.parse(data);
+					console.log("Unable to load AppState", error);
+				}
+				else
+				{
+					var config = typeof data == "string" ? JSON.parse(data) : data;
 					AppState.UserName = config.UserName;
 					AppState.Password = config.Password;
 					AppState.AWSAccessKey = config.AWSAccessKey;
@@ -62,7 +111,7 @@ AppState.load = function(callback)
 					AppState.RememberS3statLogin = config.RememberS3statLogin;
 					AppState.RememberAWSCredentials = config.RememberAWSCredentials;
 				}
-				callback && callback();
+				callback && callback(error);
 			});
 		}
 		else

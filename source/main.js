@@ -2,6 +2,7 @@
 //var electron = require('electron'); // Module to control application life.
 //var app = electron.app; // Module to create native browser window.
 //var BrowserWindow = electron.BrowserWindow;
+const path = require('path');
 var AWS = require('aws-sdk');
 var ipc = ipcMain;
 
@@ -129,4 +130,8 @@ ipc.on('btn-close', function()
 	app.quit();
 });
 
+ipc.on('get-storage-path', function(event)
+{
+	event.returnValue = path.join(app.getPath('userData'), 'storage');
+});
 
